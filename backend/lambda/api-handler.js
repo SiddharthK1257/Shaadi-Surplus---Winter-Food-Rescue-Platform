@@ -15,8 +15,11 @@ process.env.SHAADI_STORE = process.env.SHAADI_STORE || 'dynamodb';
 
 if (process.env.SHAADI_STORE === 'dynamodb') {
   const path = require('path');
-  const memoryStorePath = require.resolve(path.join(__dirname, '../../src/store/memoryStore.js'));
-  const dynamoStorePath = require.resolve(path.join(__dirname, '../../src/store/dynamodbStore.js'));
+  // In Lambda the code root is the backend/ directory, so __dirname is
+  // <root>/lambda and src lives one level up. Locally this file sits in
+  // backend/lambda too, so the same relative path works in both.
+  const memoryStorePath = require.resolve(path.join(__dirname, '../src/store/memoryStore.js'));
+  const dynamoStorePath = require.resolve(path.join(__dirname, '../src/store/dynamodbStore.js'));
   require.cache[memoryStorePath] = {
     id: memoryStorePath,
     filename: memoryStorePath,
@@ -26,10 +29,11 @@ if (process.env.SHAADI_STORE === 'dynamodb') {
 }
 
 const serverless = require('serverless-http');
-const app = require(path.join(__dirname, '../../src/index.js'));
+const path = require('path');
+const app = require(path.join(__dirname, '../src/index.js'));
 
 // Seed demo data (idempotent) on cold start so the platform is never empty.
-const store = require(path.join(__dirname, '../../src/store/dynamodbStore.js'));
+const store = require(path.join(__dirname, '../src/store/dynamodbStore.js'));
 
 let initialized = false;
 const warmup = (async () => {
