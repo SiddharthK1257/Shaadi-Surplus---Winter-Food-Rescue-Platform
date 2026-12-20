@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" fill="none">
+  <defs>
+    <linearGradient id="winterBg" x1="0" y1="0" x2="128" y2="128" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#071426" />
+      <stop offset="55%" stop-color="#0c4a6e" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <linearGradient id="iceStroke" x1="20" y1="18" x2="108" y2="110" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f0f9ff" />
+      <stop offset="100%" stop-color="#7dd3fc" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#winterBg)" />
+  <rect x="4" y="4" width="120" height="120" rx="24" stroke="#7dd3fc" stroke-opacity="0.35" stroke-width="2" />
+  <!-- Crystal Snowflake Arms -->
+  <g stroke="url(#iceStroke)" stroke-width="4.5" stroke-linecap="round">
+    <line x1="64" y1="16" x2="64" y2="44" />
+    <line x1="64" y1="16" x2="54" y2="26" />
+    <line x1="64" y1="16" x2="74" y2="26" />
+    <line x1="24" y1="40" x2="46" y2="53" />
+    <line x1="24" y1="40" x2="29" y2="53" />
+    <line x1="24" y1="40" x2="38" y2="35" />
+    <line x1="104" y1="40" x2="82" y2="53" />
+    <line x1="104" y1="40" x2="99" y2="53" />
+    <line x1="104" y1="40" x2="90" y2="35" />
+  </g>
+  <!-- Serving Bowl / Cloche Emblem -->
+  <path d="M28 74C28 54 44 42 64 42C84 42 100 54 100 74H28Z" fill="#e0f2fe" fill-opacity="0.22" stroke="#f0f9ff" stroke-width="4.5" stroke-linejoin="round" />
+  <circle cx="64" cy="37" r="4" fill="#bae6fd" />
+  <path d="M22 76H106C104 93 88 104 64 104C40 104 24 93 22 76Z" fill="url(#iceStroke)" />
+  <!-- Pine / Fresh Leaf Accent -->
+  <path d="M64 89C64 81 71 76 79 77C78 85 72 90 64 89Z" fill="#0d9488" />
+</svg>

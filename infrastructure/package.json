@@ -1,0 +1,22 @@
+{
+  "name": "shaadi-surplus-infrastructure",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AWS CDK infrastructure for Shaadi Surplus - Winter Food Rescue Platform",
+  "main": "bin/shaadi-surplus.js",
+  "scripts": {
+    "build": "echo no-build-needed",
+    "cdk": "cdk",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy --all",
+    "diff": "cdk diff",
+    "destroy": "cdk destroy --all"
+  },
+  "devDependencies": {
+    "aws-cdk": "^2.180.0"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.180.0",
+    "constructs": "^10.4.2"
+  }
+}
