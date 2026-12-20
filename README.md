@@ -182,15 +182,21 @@ npm run dev                   # http://localhost:5173
 
 ## ☁️ Deployment
 
+**🟢 LIVE:** [https://main.d3avsi661qcjwr.amplifyapp.com](https://main.d3avsi661qcjwr.amplifyapp.com)
+
 Full deployment guide: [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) · Architecture deep-dive: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
+
+| Component | Live endpoint |
+|---|---|
+| Frontend (Amplify) | https://main.d3avsi661qcjwr.amplifyapp.com |
+| API (API GW → Lambda) | https://7ya18r2rif.execute-api.ap-southeast-2.amazonaws.com/api |
+| Health check | https://7ya18r2rif.execute-api.ap-southeast-2.amazonaws.com/api/health |
 
 ```bash
 cd infrastructure
 npm install
 npx cdk bootstrap aws://<ACCOUNT_ID>/ap-southeast-2
 npx cdk deploy --all        # DynamoDB + Lambda + API GW + Cognito + SNS + Scheduler
-cd ../frontend
-amplify init && amplify publish   # or Amplify console Git-based CI/CD
 ```
 
 All resources run in **ap-southeast-2**, use IAM least-privilege roles, and stay within the AWS Free Tier. No hardcoded credentials anywhere — the frontend talks only to Cognito + API Gateway over HTTPS.

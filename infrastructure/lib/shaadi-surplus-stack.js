@@ -189,7 +189,7 @@ class ShaadiSurplusStack extends Stack {
         COGNITO_USER_POOL_ID: userPool.userPoolId,
         COGNITO_CLIENT_ID: userPoolClient.userPoolClientId,
         AWS_REGION_NAME: this.region,
-        CORS_ORIGIN: '*',
+        CORS_ORIGIN: 'https://main.d3avsi661qcjwr.amplifyapp.com',
         GRACE_PERIOD_MINUTES: '120',
         SEED_DEMO_DATA: 'true',
       },
