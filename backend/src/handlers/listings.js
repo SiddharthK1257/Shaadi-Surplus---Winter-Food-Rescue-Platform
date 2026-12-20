@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, optionalAuth } = require('../middleware/auth');
-const { users, listings, nextListingId, addNotification, normalizeCampaignType } = require('../store/memoryStore');
+const { users, listings, nextListingId, addNotification, normalizeCampaignType, saveListing, deleteFromTable, publishSns } = require('../store/memoryStore');
 const { extractFoodDetails, extractFoodDetailsDemo } = require('../services/bedrock-ai');
 const { findSuitableReceivers } = require('../services/matching-engine');
 const { isVerificationComplete } = require('../services/food-safety-service');
@@ -34,7 +34,7 @@ router.get('/stats', (req, res) => {
   const totalServings = filteredListings.reduce((sum, l) => sum + (Number(l.servings) || 0), 0);
 
   // Calculate winter campaign impact (only from completed rescues)
-  const winterEventListings = filteredListings.filter(l => WINTER_EVENT_TYPES.includes(l.eventType));
+  const winterEventListings = filteredListings.filter(l => WINTER_EVENT_TYPES.has(l.eventType));
   const completedWinterListings = winterEventListings.filter(l => l.status === 'COMPLETED');
 
   // Count unique NGOs reached from completed listings
@@ -212,6 +212,7 @@ router.post('/', authenticateToken, async (req, res) => {
     };
 
     listings[listingId] = listing;
+    saveListing(listing).catch((err) => console.error('Listing persist failed:', err.message));
 
     addNotification({
       userId: req.user.userId,
@@ -220,6 +221,16 @@ router.post('/', authenticateToken, async (req, res) => {
       notificationType: 'NEW_MATCH',
       data: { listingId, listingName: listing.foodName, deadline: listing.safePickupDeadline }
     });
+
+    // Notify receivers via SNS topic (best-effort)
+    publishSns('NEW_LISTING', `New food available: ${listing.foodName}`, {
+      listingId,
+      foodName: listing.foodName,
+      foodType: listing.foodType,
+      servings: listing.servings,
+      pickupLocation: listing.pickupLocation,
+      safePickupDeadline: listing.safePickupDeadline
+    }).catch(() => {});
 
     res.status(201).json({
       success: true,
@@ -355,6 +366,7 @@ router.patch('/:id', authenticateToken, (req, res) => {
     }
 
     listing.updatedAt = new Date().toISOString();
+    saveListing(listing).catch((err) => console.error('Listing persist failed:', err.message));
 
     res.json({
       success: true,
@@ -382,6 +394,7 @@ router.delete('/:id', authenticateToken, (req, res) => {
     }
 
     delete listings[req.params.id];
+    deleteFromTable('listings', req.params.id).catch((err) => console.error('Listing delete failed:', err.message));
 
     res.json({
       success: true,
@@ -492,6 +505,7 @@ router.patch('/:id/status', authenticateToken, (req, res) => {
       if (req.user.role === 'ADMIN' || (!Number.isNaN(deadline.getTime()) && now >= graceDeadline)) {
         listing.status = 'EXPIRED';
         listing.updatedAt = now.toISOString();
+        saveListing(listing).catch((err) => console.error('Listing persist failed:', err.message));
         res.json({
           success: true,
           listing,
@@ -505,6 +519,7 @@ router.patch('/:id/status', authenticateToken, (req, res) => {
     } else if (status === 'OPEN' || status === 'COMPLETED') {
       listing.status = status;
       listing.updatedAt = new Date().toISOString();
+      saveListing(listing).catch((err) => console.error('Listing persist failed:', err.message));
       res.json({
         success: true,
         listing,

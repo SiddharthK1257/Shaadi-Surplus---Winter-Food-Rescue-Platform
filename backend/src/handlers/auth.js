@@ -4,7 +4,7 @@ const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const rateLimit = require('express-rate-limit');
 const { authenticateToken } = require('../middleware/auth');
-const { users, nextUserId, sanitizeUser } = require('../store/memoryStore');
+const { users, nextUserId, sanitizeUser, saveUser } = require('../store/memoryStore');
 
 // Rate limiter for auth mutation routes (login/register)
 const authLimiter = rateLimit({
@@ -65,6 +65,7 @@ router.post('/register', authLimiter, async (req, res) => {
     };
 
     users[userId] = user;
+    saveUser(user).catch((err) => console.error('User persist failed:', err.message));
 
     const token = jwt.sign(
       { userId, role, cognitoSub: user.cognitoSub },
@@ -157,6 +158,7 @@ router.patch('/me', authenticateToken, (req, res) => {
     user.organizationName = organizationName;
   }
   user.updatedAt = new Date().toISOString();
+  saveUser(user).catch((err) => console.error('User persist failed:', err.message));
 
   res.json({
     success: true,

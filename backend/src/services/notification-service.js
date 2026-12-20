@@ -3,17 +3,38 @@
 
 const { SNSClient, PublishCommand } = require('@aws-sdk/client-sns');
 
-// Initialize SNS client (will be configured with AWS credentials in production)
+const REGION = process.env.AWS_REGION_NAME || process.env.AWS_REGION || 'ap-southeast-2';
+const SNS_TOPIC_ARN = process.env.SNS_TOPIC_ARN;
+
 let snsClient;
 
-// Initialize SNS - in production, use: new SNS({ region: 'ap-southeast-2' })
 function getSNSClient() {
-  if (!snsClient) {
-    // SNS will be initialized when credentials are available
-    // For demo mode, SNS functions will use in-app fallback
-    snsClient = null;
+  if (!snsClient && SNS_TOPIC_ARN) {
+    snsClient = new SNSClient({ region: REGION });
   }
   return snsClient;
+}
+
+/**
+ * Publish to the SNS topic when configured. Email subscribers on the topic
+ * receive the alert. Never throws — SNS failure must not break API requests.
+ */
+async function publishToSns(eventType, subject, payload) {
+  const client = getSNSClient();
+  if (!client || !SNS_TOPIC_ARN) {
+    return { delivered: false, reason: 'SNS not configured (in-app fallback)' };
+  }
+  try {
+    await client.send(new PublishCommand({
+      TopicArn: SNS_TOPIC_ARN,
+      Subject: String(subject).slice(0, 99),
+      Message: JSON.stringify({ eventType, subject, payload, timestamp: new Date().toISOString() }),
+    }));
+    return { delivered: true, deliveryMethod: 'sns-email' };
+  } catch (snsError) {
+    console.error('SNS publish failed, using in-app fallback:', snsError.message);
+    return { delivered: false, error: snsError.message };
+  }
 }
 
 /**
@@ -70,7 +91,7 @@ function sendNotification(options) {
     success: true,
     notification,
     deliveryMethod: 'in-app',
-    message: 'Notification sent via in-app fallback (SNS not configured)'
+    message: 'Notification sent via in-app; SNS publish dispatched in background'
   };
 }
 
@@ -205,6 +226,7 @@ function notifyListingExpired({ listingId, donorId, volunteerId }) {
 // Export all notification functions
 module.exports = {
   sendNotification,
+  publishToSns,
   notifyNewListing,
   notifyClaimSuccess,
   notifyVolunteerClaimSuccess,

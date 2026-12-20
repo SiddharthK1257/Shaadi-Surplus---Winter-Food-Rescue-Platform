@@ -451,6 +451,29 @@ function seedDemoData() {
 
 seedDemoData();
 
+// ---------------------------------------------------------------------------
+// Persistence interface parity with dynamodbStore.js.
+// Local dev is in-memory, so these are no-ops that return resolved promises.
+// ---------------------------------------------------------------------------
+async function saveUser(user) { users[user.userId] = user; return user; }
+async function saveListing(listing) { listings[listing.listingId] = listing; return listing; }
+async function saveClaim(claim) { claims[claim.claimId] = claim; return claim; }
+async function saveShelterSettings(userId, settings) { shelterSettings[userId] = settings; return settings; }
+async function persistNotification(notification) { notifications[notification.notificationId] = notification; return notification; }
+
+// SNS publish for local dev — delegates to the notification service, which
+// falls back to in-app delivery when SNS_TOPIC_ARN is not configured.
+async function publishSns(eventType, subject, payload) {
+  const { publishToSns } = require('../services/notification-service');
+  return publishToSns(eventType, subject, payload);
+}
+async function deleteUser(table, id) {
+  if (table === 'users') delete users[id];
+  else if (table === 'listings') delete listings[id];
+  else if (table === 'claims') delete claims[id];
+  return true;
+}
+
 module.exports = {
   users,
   listings,
@@ -470,5 +493,12 @@ module.exports = {
   claimListingConditional,
   refreshListing,
   normalizeEventType,
-  normalizeCampaignType
+  normalizeCampaignType,
+  saveUser,
+  saveListing,
+  saveClaim,
+  saveShelterSettings,
+  persistNotification,
+  publishSns,
+  deleteUser
 };

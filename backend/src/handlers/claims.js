@@ -3,7 +3,7 @@ const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
 const matchingEngine = require('../services/matching-engine');
 const { executeClaim } = require('../services/claimExecutor');
-const { listings, claims, addNotification } = require('../store/memoryStore');
+const { listings, claims, addNotification, saveClaim, saveListing, publishSns } = require('../store/memoryStore');
 
 function enrichClaim(claim) {
   const listing = listings[claim.listingId];
@@ -183,6 +183,7 @@ function handleConfirmClaim(req, res) {
   const now = new Date().toISOString();
   claim.claimStatus = 'CONFIRMED';
   claim.confirmedAt = now;
+  saveClaim(claim);
 
   addNotification({
     userId: claim.receiverId,
@@ -191,6 +192,8 @@ function handleConfirmClaim(req, res) {
     notificationType: 'PICKUP_CONFIRMED',
     data: { listingId: claim.listingId }
   });
+
+  publishSns('PICKUP_CONFIRMED', 'Pickup confirmed', { claimId: claim.claimId, listingId: claim.listingId }).catch(() => {});
 
   res.json({ success: true, claim: enrichClaim(claim) });
 }
@@ -210,11 +213,13 @@ function handleCompleteClaim(req, res) {
   const now = new Date().toISOString();
   claim.claimStatus = 'COMPLETED';
   claim.completedAt = now;
+  saveClaim(claim);
 
   const listing = listings[claim.listingId];
   if (listing) {
     listing.status = 'COMPLETED';
     listing.updatedAt = now;
+    saveListing(listing);
   }
 
   addNotification({
@@ -224,6 +229,12 @@ function handleCompleteClaim(req, res) {
     notificationType: 'DONATION_COMPLETED',
     data: { listingId: claim.listingId }
   });
+
+  publishSns('DONATION_COMPLETED', 'Donation completed', {
+    claimId: claim.claimId,
+    listingId: claim.listingId,
+    servings: listing ? listing.servings : undefined
+  }).catch(() => {});
 
   res.json({ success: true, claim: enrichClaim(claim) });
 }
@@ -243,13 +254,17 @@ function handleCancelClaim(req, res) {
   const now = new Date().toISOString();
   claim.claimStatus = 'CANCELLED';
   claim.cancellationReason = req.body?.reason || 'cancelledByReceiver';
+  saveClaim(claim);
 
   const listing = listings[claim.listingId];
   if (listing) {
     listing.status = 'OPEN';
     listing.claimedBy = null;
     listing.updatedAt = now;
+    saveListing(listing);
   }
+
+  publishSns('CLAIM_CANCELLED', 'Claim cancelled', { claimId: claim.claimId, listingId: claim.listingId }).catch(() => {});
 
   res.json({ success: true, claim: enrichClaim(claim) });
 }

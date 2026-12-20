@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken, authorizeRoles } = require('../middleware/auth');
-const { users, listings, claims, notifications } = require('../store/memoryStore');
+const { users, listings, claims, notifications, saveListing, saveUser, deleteUser } = require('../store/memoryStore');
 
 // ADMIN: Get all users with optional role filter
 router.get('/users', authenticateToken, authorizeRoles(['ADMIN']), (req, res) => {
@@ -44,6 +44,7 @@ function handleVerifyUser(req, res) {
     }
 
     users[userId].isVerified = !users[userId].isVerified;
+    saveUser(users[userId]).catch((err) => console.error('User persist failed:', err.message));
 
     res.json({
       success: true,
@@ -98,6 +99,7 @@ router.patch('/listings/:listingId/moderate', authenticateToken, authorizeRoles(
   }
   listing.status = status;
   listing.updatedAt = new Date().toISOString();
+  saveListing(listing).catch((err) => console.error('Listing persist failed:', err.message));
   res.json({ success: true, listing });
 });
 
@@ -108,6 +110,7 @@ router.delete('/listings/:listingId', authenticateToken, authorizeRoles(['ADMIN'
     return res.status(404).json({ error: 'Listing not found' });
   }
   delete listings[req.params.listingId];
+  deleteUser('listings', req.params.listingId).catch((err) => console.error('Listing delete failed:', err.message));
   res.json({ success: true, message: 'Listing deleted' });
 });
 
@@ -234,6 +237,8 @@ router.patch('/notifications/:notificationId/read', authenticateToken, authorize
 
     notifications[notificationId].isRead = true;
     notifications[notificationId].read = true;
+    const store = require('../store/memoryStore');
+    if (store.persistNotification) store.persistNotification(notifications[notificationId]);
 
     res.json({
       success: true,

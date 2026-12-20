@@ -162,33 +162,20 @@ class ShaadiSurplusStack extends Stack {
 
     // ============================================================
     // 4. Lambda — API backend (wraps existing Express app)
+    //    Ships the whole backend directory (with node_modules) as the
+    //    code asset — no bundler needed, layout identical to local dev.
     // ============================================================
-    const apiLambda = new aws_lambda_nodejs.NodejsFunction(this, 'ApiLambda', {
+    const backendCode = aws_lambda.Code.fromAsset('../backend', {
+      exclude: ['tests', 'test_winter.js', '*.log', 'NUL', '.env'],
+    });
+
+    const apiLambda = new aws_lambda.Function(this, 'ApiLambda', {
       functionName: 'shaadi-surplus-api',
-      entry: '../backend/lambda/api-handler.js',
-      handler: 'handler',
+      code: backendCode,
+      handler: 'lambda/api-handler.handler',
       runtime: aws_lambda.Runtime.NODEJS_20_X,
       memorySize: 512,
       timeout: Duration.seconds(30),
-      bundling: {
-        nodeModules: [
-          '@aws-sdk/client-dynamodb',
-          '@aws-sdk/lib-dynamodb',
-          '@aws-sdk/client-sns',
-          '@aws-sdk/client-cognito-identity-provider',
-          '@aws-sdk/client-bedrock-runtime',
-          'express',
-          'cors',
-          'helmet',
-          'bcryptjs',
-          'jsonwebtoken',
-          'express-rate-limit',
-          'ajv',
-          'uuid',
-          'dotenv',
-        ],
-        forceDockerBundling: false,
-      },
       environment: {
         NODE_OPTIONS: '--enable-source-maps',
         TABLE_PREFIX,
@@ -226,16 +213,13 @@ class ShaadiSurplusStack extends Stack {
     // ============================================================
     // 5. Lambda — EventBridge scheduled expiry service
     // ============================================================
-    const expiryLambda = new aws_lambda_nodejs.NodejsFunction(this, 'ExpiryLambda', {
+    const expiryLambda = new aws_lambda.Function(this, 'ExpiryLambda', {
       functionName: 'shaadi-surplus-expiry',
-      entry: '../backend/lambda/expiry-handler.js',
-      handler: 'handler',
+      code: backendCode,
+      handler: 'lambda/expiry-handler.handler',
       runtime: aws_lambda.Runtime.NODEJS_20_X,
       memorySize: 256,
       timeout: Duration.minutes(1),
-      bundling: {
-        nodeModules: ['@aws-sdk/client-dynamodb', '@aws-sdk/lib-dynamodb', '@aws-sdk/client-sns'],
-      },
       environment: {
         TABLE_PREFIX,
         LISTINGS_TABLE: listingsTable.tableName,

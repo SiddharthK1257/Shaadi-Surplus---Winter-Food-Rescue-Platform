@@ -9,6 +9,30 @@ let server;
 let authToken;
 let createdListingId;
 
+// Ensure a valid donor token is available before tests that need one.
+// (beforeEach used to null authToken, which broke every later test — fixed here.)
+async function ensureAuth() {
+  if (authToken) return;
+  const registerRes = await request(app)
+    .post('/api/auth/register')
+    .send({
+      fullName: 'Test Donor',
+      email: 'donor@test.com',
+      phone: '+91 98765 43210',
+      role: 'DONOR',
+      organizationName: 'Test Catering',
+      password: 'Test@1234'
+    }).catch(() => {});
+  if (registerRes && registerRes.body && registerRes.body.token) {
+    authToken = registerRes.body.token;
+  } else {
+    const loginRes = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'donor@test.com', password: 'Test@1234' });
+    authToken = loginRes.body.token;
+  }
+}
+
 describe('Shaadi Surplus API', () => {
   beforeAll((done) => {
     server = app.listen(0, () => {
@@ -22,7 +46,6 @@ describe('Shaadi Surplus API', () => {
   });
 
   beforeEach(() => {
-    authToken = null;
     createdListingId = null;
   });
 
@@ -35,7 +58,8 @@ describe('Shaadi Surplus API', () => {
           email: 'donor@test.com',
           phone: '+91 98765 43210',
           role: 'DONOR',
-          organizationName: 'Test Catering'
+          organizationName: 'Test Catering',
+          password: 'Test@1234'
         });
 
       expect(res.status).toBe(201);
@@ -50,7 +74,7 @@ describe('Shaadi Surplus API', () => {
         .post('/api/auth/login')
         .send({
           email: 'donor@test.com',
-          password: 'password123'
+          password: 'Test@1234'
         });
 
       expect(res.status).toBe(200);
@@ -82,11 +106,13 @@ describe('Shaadi Surplus API', () => {
           email: 'donor2@test.com',
           phone: '+91 98765 43211',
           role: 'DONOR',
-          organizationName: 'Test Catering'
+          organizationName: 'Test Catering',
+          password: 'Test@1234'
         }).catch(() => {}); // Ignore if already exists
     });
 
     it('should create a food listing', async () => {
+      await ensureAuth();
       const res = await request(app)
         .post('/api/listings')
         .set('Authorization', `Bearer ${authToken || 'test-token'}`)
@@ -112,7 +138,7 @@ describe('Shaadi Surplus API', () => {
           }
         });
 
-      expect([200, 201]).toBe(res.status);
+      expect([200, 201]).toContain(res.status);
       if (res.body.success) {
         expect(res.body.listing.foodName).toBe('Vegetable Biryani');
         expect(res.body.listing.status).toBe('OPEN');
@@ -174,6 +200,7 @@ describe('Shaadi Surplus API', () => {
     });
 
     it('should create listing with winter campaign fields', async () => {
+      await ensureAuth();
       const testToken = authToken || 'test-token';
       const res = await request(app)
         .post('/api/listings')
@@ -199,7 +226,7 @@ describe('Shaadi Surplus API', () => {
           }
         });
 
-      expect([200, 201]).toBe(res.status);
+      expect([200, 201]).toContain(res.status);
       if (res.body.success) {
         expect(res.body.listing.eventType).toBe('Christmas');
         expect(res.body.listing.campaignType).toBe('Winter Food Rescue 2026');
@@ -219,7 +246,8 @@ describe('Shaadi Surplus API', () => {
             email: 'ai-test@test.com',
             phone: '+91 98765 43212',
             role: 'DONOR',
-            organizationName: 'AI Test'
+            organizationName: 'AI Test',
+            password: 'Test@1234'
           });
         authToken = registerRes.body.token;
       }
@@ -246,7 +274,8 @@ describe('Shaadi Surplus API', () => {
             email: 'event-test@test.com',
             phone: '+91 98765 43213',
             role: 'DONOR',
-            organizationName: 'Event Test'
+            organizationName: 'Event Test',
+            password: 'Test@1234'
           });
         authToken = registerRes.body.token;
       }
@@ -267,6 +296,7 @@ describe('Shaadi Surplus API', () => {
 
   describe('Food Safety Verification', () => {
     it('should require food safety verification for listing creation', async () => {
+      await ensureAuth();
       const testToken = authToken || 'test-token';
       const res = await request(app)
         .post('/api/listings')
@@ -284,6 +314,7 @@ describe('Shaadi Surplus API', () => {
     });
 
     it('should mark food as SAFE only after all checks pass', async () => {
+      await ensureAuth();
       const testToken = authToken || 'test-token';
       const res = await request(app)
         .post('/api/listings')
@@ -301,7 +332,7 @@ describe('Shaadi Surplus API', () => {
           }
         });
 
-      expect([200, 201]).toBe(res.status);
+      expect([200, 201]).toContain(res.status);
       if (res.body.success) {
         expect(res.body.listing.safetyStatus.isVerified).toBe(true);
       }

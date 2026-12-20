@@ -1,7 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { authenticateToken } = require('../middleware/auth');
-const { users, listings, claims, shelterSettings } = require('../store/memoryStore');
+const { users, listings, claims, shelterSettings, saveShelterSettings } = require('../store/memoryStore');
 
 function getOrCreateShelterSettings(userId) {
   if (!shelterSettings[userId]) {
@@ -86,6 +86,7 @@ router.put('/capacity', authenticateToken, (req, res) => {
     daily: daily !== undefined ? String(daily) : settings.capacity.daily,
     weekly: weekly !== undefined ? String(weekly) : settings.capacity.weekly
   };
+  saveShelterSettings(req.user.userId, settings).catch((err) => console.error('Shelter settings persist failed:', err.message));
   res.json({ success: true, capacity: settings.capacity });
 });
 
@@ -95,6 +96,7 @@ router.put('/food-preferences', authenticateToken, (req, res) => {
     ...settings.foodPreferences,
     ...(req.body || {})
   };
+  saveShelterSettings(req.user.userId, settings).catch((err) => console.error('Shelter settings persist failed:', err.message));
   res.json({ success: true, foodPreferences: settings.foodPreferences });
 });
 
